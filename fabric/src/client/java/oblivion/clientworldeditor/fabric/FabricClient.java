@@ -20,11 +20,12 @@ import oblivion.clientworldeditor.common.FillCommand;
 import oblivion.clientworldeditor.common.BlockSelection;
 
 public class FabricClient implements ClientModInitializer {
-	private static final int COORDINATE_HUD_DISPLAY_DURATION_MS = 10000;
+	private static final int COORDINATE_HUD_DISPLAY_DURATION_MS = 20000;
 	private static boolean coordinateHudActive;
 	private static double coordinateHudStartTime;
 
 	private static KeyMapping fillKey;
+	private static KeyMapping clearSelectionKey;
 	private static FillCommand fillCommand;
 	private static KeyMapping.Category CATEGORY;
 
@@ -43,11 +44,23 @@ public class FabricClient implements ClientModInitializer {
 				InputConstants.KEY_GRAVE,
 				CATEGORY));
 
+		clearSelectionKey = KeyMappingHelper.registerKeyMapping(
+			new KeyMapping(
+				"key.client-world-editor.clear-selection", 
+				InputConstants.Type.KEYBOARD, 
+				InputConstants.KEY_V,
+				CATEGORY));
+
 		fillCommand = new FillCommand();
+		SelectionRenderer.register();
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (fillKey.consumeClick()) {
 				fillCommand.executeFillCommand(client);
+			}
+			if (clearSelectionKey.consumeClick()) {
+				coordinateHudActive = false;
+				BlockSelection.clearSelection();
 			}
 		});
 
@@ -59,14 +72,12 @@ public class FabricClient implements ClientModInitializer {
 			}
 
 			BlockSelection.setPosition2(hitResult.getBlockPos());
+			updateSelection();
 
-			coordinateHudStartTime = Util.getMillis();
-			coordinateHudActive = true;
 			return InteractionResult.PASS;
 		});
 
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {
-			// Handle block hit here
 			if (!level.isClientSide() ||
 				player.isSpectator() ||
 				!(player.getItemInHand(hand).is(Items.STICK))) {
@@ -74,11 +85,16 @@ public class FabricClient implements ClientModInitializer {
 			}
 
 			BlockSelection.setPosition1(pos);
-
-			coordinateHudStartTime = Util.getMillis();
-			coordinateHudActive = true;
+			updateSelection();
+			
 			return InteractionResult.FAIL;
 		});
+	}
+
+	private void updateSelection() {
+		BlockSelection.updateSelection();
+		coordinateHudStartTime = Util.getMillis();
+		coordinateHudActive = true;
 	}
 
 	public static void extract(GuiGraphicsExtractor graphics) {
@@ -95,11 +111,12 @@ public class FabricClient implements ClientModInitializer {
 		int height = mc.getWindow().getGuiScaledHeight();
 
 		String fillKeyName = fillKey.getTranslatedKeyMessage().getString();
+		String clearKeyName = clearSelectionKey.getTranslatedKeyMessage().getString();
 
 		int x = 0;
 		int y = (height / 2) - 20;
 
-		for (String text : BlockSelection.getStringContent(fillKeyName)) {
+		for (String text : BlockSelection.getStringContent(fillKeyName, clearKeyName)) {
 			graphics.text(mc.font, text, x, y, 0xFFFFFFFF, false);
 			y += 10;
 		}
