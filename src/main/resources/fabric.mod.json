@@ -3,21 +3,18 @@
 	"id": "client-world-editor",
 	"version": "${version}",
 	"name": "Client World Editor",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"description": "Simple client side world edit",
 	"authors": [
-		"Me!"
+		"Oblivion"
 	],
 	"contact": {
 		"homepage": "https://fabricmc.net/",
 		"sources": "https://github.com/FabricMC/fabric-example-mod"
 	},
-	"license": "CC0-1.0",
+	"license": "MIT",
 	"icon": "assets/client-world-editor/icon.png",
 	"environment": "*",
 	"entrypoints": {
-		"main": [
-			"oblivion.clientworldeditor.ClientWorldEditor"
-		],
 		"client": [
 			"oblivion.clientworldeditor.client.ClientWorldEditorClient"
 		]
