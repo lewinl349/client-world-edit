@@ -1,4 +1,4 @@
-package oblivion.clientworldeditor.client;
+package oblivion.clientworldeditor.common;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;

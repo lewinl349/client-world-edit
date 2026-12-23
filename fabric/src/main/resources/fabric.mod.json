@@ -9,23 +9,16 @@
 	],
 	"contact": {
 		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"sources": "https://github.com/lewinl349/client-world-edit"
 	},
 	"license": "MIT",
 	"icon": "assets/client-world-editor/icon.png",
 	"environment": "*",
 	"entrypoints": {
 		"client": [
-			"oblivion.clientworldeditor.client.ClientWorldEditorClient"
+			"oblivion.clientworldeditor.fabric.FabricClient"
 		]
 	},
-	"mixins": [
-		"client-world-editor.mixins.json",
-		{
-			"config": "client-world-editor.client.mixins.json",
-			"environment": "client"
-		}
-	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.4.1",

@@ -1,4 +1,4 @@
-package oblivion.clientworldeditor.client;
+package oblivion.clientworldeditor.fabric;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
@@ -7,17 +7,19 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.Util;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.Items;
-import oblivion.clientworldeditor.ClientWorldEditor;
+import oblivion.clientworldeditor.common.ClientWorldEditor;
+import oblivion.clientworldeditor.common.FillCommand;
+import oblivion.clientworldeditor.common.BlockSelection;
 
-public class ClientWorldEditorClient implements ClientModInitializer {
+public class FabricClient implements ClientModInitializer {
 	private static final int COORDINATE_HUD_DISPLAY_DURATION_MS = 10000;
 	private static boolean coordinateHudActive;
 	private static double coordinateHudStartTime;
@@ -30,7 +32,7 @@ public class ClientWorldEditorClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, 
 			ClientWorldEditor.id("coordinate_hud"), 
-			ClientWorldEditorClient::extract);
+			FabricClient::extract);
 
 		CATEGORY = KeyMapping.Category.register(ClientWorldEditor.id("keys"));
 
@@ -56,15 +58,26 @@ public class ClientWorldEditorClient implements ClientModInitializer {
 				return InteractionResult.PASS;
 			}
 
-			if (player.getPose() == Pose.CROUCHING) {
-				BlockSelection.setPosition2(hitResult.getBlockPos());
-			} else {
-				BlockSelection.setPosition1(hitResult.getBlockPos());
-			}
+			BlockSelection.setPosition2(hitResult.getBlockPos());
 
 			coordinateHudStartTime = Util.getMillis();
 			coordinateHudActive = true;
 			return InteractionResult.PASS;
+		});
+
+		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {
+			// Handle block hit here
+			if (!level.isClientSide() ||
+				player.isSpectator() ||
+				!(player.getItemInHand(hand).is(Items.STICK))) {
+				return InteractionResult.PASS;
+			}
+
+			BlockSelection.setPosition1(pos);
+
+			coordinateHudStartTime = Util.getMillis();
+			coordinateHudActive = true;
+			return InteractionResult.FAIL;
 		});
 	}
 
@@ -79,21 +92,16 @@ public class ClientWorldEditorClient implements ClientModInitializer {
 		}
 
 		Minecraft mc = Minecraft.getInstance();
-		//int width = mc.getWindow().getGuiScaledWidth();
 		int height = mc.getWindow().getGuiScaledHeight();
 
 		String fillKeyName = fillKey.getTranslatedKeyMessage().getString();
-		String title = String.format("1: [R-Click Stick] | 2: [Crouch + R-Click Stick]");
-		String title2 = String.format("Fill: [%s] | Hold the block you want", fillKeyName);
-		String line1 = String.format("1: %s", BlockSelection.getPosition1().toString());
-		String line2 = String.format("2: %s", BlockSelection.getPosition2().toString());
 
 		int x = 0;
-		int y = height / 2;
+		int y = (height / 2) - 20;
 
-		graphics.text(mc.font, title, x, y - 20, 0xFFFFFFFF, false);
-		graphics.text(mc.font, title2, x, y - 10, 0xFFFFFFFF, false);
-		graphics.text(mc.font, line1, x, y, 0xFFFFFFFF, false);
-		graphics.text(mc.font, line2, x, y + 10, 0xFFFFFFFF, false);
+		for (String text : BlockSelection.getStringContent(fillKeyName)) {
+			graphics.text(mc.font, text, x, y, 0xFFFFFFFF, false);
+			y += 10;
+		}
 	}
 }

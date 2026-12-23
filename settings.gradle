@@ -10,3 +10,6 @@ pluginManagement {
 
 // Should match your modid
 rootProject.name = 'client-world-editor'
+
+include("common")
+include("fabric")
