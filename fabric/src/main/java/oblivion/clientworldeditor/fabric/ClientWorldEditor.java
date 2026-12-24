@@ -1,4 +1,4 @@
-package oblivion.clientworldeditor.common;
+package oblivion.clientworldeditor.fabric;
 
 import net.minecraft.resources.Identifier;
 

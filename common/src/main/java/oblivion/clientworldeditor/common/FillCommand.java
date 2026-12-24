@@ -8,7 +8,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Blocks;
 
 public class FillCommand {
-    public void executeFillCommand(Minecraft client) {
+    public static void executeFillCommand(Minecraft client) {
         if (client.player == null || client.getConnection() == null) {
             return;
         }
