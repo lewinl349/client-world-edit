@@ -3,12 +3,28 @@
 # certain platforms or Java versions, and provides a first line of defence
 # against bad commits.
 
-name: build
-on: [pull_request, push]
+name: build and Release
+on:
+  pull_request:
+  push:
+    branches:
+      - '**'
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    name: Build ${{ matrix.loader }}
     runs-on: ubuntu-24.04
+
+    strategy:
+      fail-fast: false
+      matrix:
+        loader: [fabric, neoforge]
+        
     steps:
       - name: checkout repository
         uses: actions/checkout@v6
@@ -22,12 +38,41 @@ jobs:
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: build
-        run: ./gradlew build
+        run: ./gradlew :common:build :${{ matrix.loader }}:build
       - name: capture build artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: Fabric
+          name: ${{ matrix.loader }}
           path: |
-            fabric/build/libs/*.jar
-            !fabric/build/libs/*-sources.jar
+            ${{ matrix.loader }}/build/libs/*.jar
+            !${{ matrix.loader }}/build/libs/*-sources.jar
+            !${{ matrix.loader }}/build/libs/*-dev.jar
+            !${{ matrix.loader }}/build/libs/*-javadoc.jar
           if-no-files-found: error
+
+release:
+  name: Publish Release
+  needs: build
+  runs-on: ubuntu-24.04
+
+  if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+
+  permissions:
+    contents: write
+
+  steps:
+    - name: Download build artifacts
+      uses: actions/download-artifact@v8
+      with:
+        path: artifacts
+
+    - name: Publish GitHub Release
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        gh release create "$GITHUB_REF_NAME" \
+          artifacts/fabric/*.jar \
+          artifacts/neoforge/*.jar \
+          --repo "$GITHUB_REPOSITORY" \
+          --verify-tag \
+          --generate-notes
