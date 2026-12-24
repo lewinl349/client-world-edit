@@ -11,6 +11,11 @@ public final class BlockSelection {
 	private static BlockPos position2;
 	private static Gizmo cachedGizmo;
 
+	public static boolean isActive() {
+        return position1 != null ||
+               position2 != null;
+    }
+
 	public static BlockPos getPosition1() {
 		return position1 != null ? position1 : BlockPos.ZERO;
 	}

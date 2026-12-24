@@ -4,13 +4,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public class CoordinateHud {
-    public static boolean isActive() {
-        return BlockSelection.getPosition1() != null
-            || BlockSelection.getPosition2() != null;
-    }
+    
 
     public static void extract(GuiGraphicsExtractor graphics) {
-        if (!isActive()) return;
+        if (!BlockSelection.isActive()) return;
 
 		Minecraft mc = Minecraft.getInstance();
 		int height = mc.getWindow().getGuiScaledHeight();
